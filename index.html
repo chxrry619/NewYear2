@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Las 12 uvas de 2027</title>
+ 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+ 
+  <canvas id="particles-canvas"></canvas>
+
+  <main class="container">
+   
+    <header class="top-bar">
+      <div class="top-right">
+        <span id="countdown" class="countdown">Calculando...</span>
+        <button id="toggle-sim" class="btn-sim" type="button">Simular 1 de enero</button>
+      </div>
+    </header>
+
+   
+    <section class="hero">
+      <h1 class="main-title"><em>El mural de<br>Año Nuevo</em></h1>
+      <p class="subtitle">Deja un deseo, una nota o una promesa. Todo se abrirá el <strong>1 de enero de 2027 a las 12:00 am</strong>.</p>
+    </section>
+
+    
+    <section class="centerpiece">
+      <div class="pedestal">
+        <svg id="altar-svg" viewBox="0 0 320 260" xmlns="http://www.w3.org/2000/svg" aria-label="Racimo de uvas y tablillas Ema de Año Nuevo">
+         
+          <path d="M40 72 Q160 54 280 72" stroke="#1f1e1b" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M62 84 L258 84" stroke="#1f1e1b" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <rect x="82" y="68" width="8" height="145" rx="3" fill="#2c2926"/>
+          <rect x="230" y="68" width="8" height="145" rx="3" fill="#2c2926"/>
+
+          
+          <path d="M88 94 Q160 112 232 94" stroke="#b89f6d" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M160 98 C160 108, 152 118, 140 120" stroke="#4f634b" stroke-width="2.5" fill="none"/>
+          <path d="M160 98 C168 106, 178 112, 188 110" stroke="#4f634b" stroke-width="2.5" fill="none"/>
+          <ellipse cx="143" cy="116" rx="14" ry="7" transform="rotate(-24 143 116)" fill="#7d9075" opacity="0.85"/>
+          <ellipse cx="182" cy="109" rx="12" ry="6" transform="rotate(20 182 109)" fill="#6d8265" opacity="0.85"/>
+
+          <!-- Contenedor dinámico de las 12 uvas -->
+          <g id="grapes-group"></g>
+
+          <!-- Contenedor dinámico de tablillas Ema colgantes -->
+          <g id="ema-group"></g>
+
+          <!-- Base de mármol / nieve -->
+          <ellipse cx="160" cy="222" rx="128" ry="20" fill="#e6e4dc"/>
+          <ellipse cx="160" cy="218" rx="122" ry="17" fill="#faf9f6"/>
+        </svg>
+      </div>
+
+      <p id="status-message" class="status-text">
+        Todavía no se abren los deseos.<br>
+        <em>Se revelan el 1 de enero.</em>
+      </p>
+
+      <!-- Botón principal de acción -->
+      <div class="action-area">
+        <span class="action-label">Déjame un mensaje aquí:</span>
+        <button id="open-modal-btn" class="pill-btn" type="button">
+          <span class="pill-text">Escribir deseo</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Galería de mensajes (Bloqueada hasta el 1 de enero o simulación) -->
+    <section id="messages-section" class="messages-section">
+      <div class="section-header">
+        <h2>Mensajes guardados <span id="msg-count" class="count-badge">0</span></h2>
+        <div id="filter-bar" class="filter-bar hidden">
+          <button class="filter-btn active" data-filter="all">Todos</button>
+          <button class="filter-btn" data-filter="uva">🍇 Uvas</button>
+          <button class="filter-btn" data-filter="ema">⛩️ Ema</button>
+        </div>
+      </div>
+
+      <div id="messages-grid" class="messages-grid">
+        <!-- Se llena desde script.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para escribir un mensaje -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <button id="close-modal-btn" class="close-btn" type="button" aria-label="Cerrar">×</button>
+      <h2 id="modal-title"><em>Deja tu deseo para 2027</em></h2>
+      <p class="modal-subtitle">Tu mensaje quedará sellado hasta el 1 de enero a las 12:00 am.</p>
+
+      <form id="wish-form">
+        <div class="form-group">
+          <label for="sender-name">Tu nombre o apodo</label>
+          <input type="text" id="sender-name" placeholder="Ej. Val, Tu bazar favorito..." maxlength="40" required />
+        </div>
+
+        <div class="form-group">
+          <label>Elige tu estilo</label>
+          <div class="style-selector">
+            <label class="style-option">
+              <input type="radio" name="wish-type" value="uva" checked />
+              <span>🍇 Uva de deseo</span>
+            </label>
+            <label class="style-option">
+              <input type="radio" name="wish-type" value="ema" />
+              <span>⛩️ Tablilla Ema</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="wish-text">Tu mensaje</label>
+          <textarea id="wish-text" rows="4" placeholder="Escribe tus buenos deseos para este 2027..." maxlength="280" required></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">Sellar mensaje para 2027</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notificación toast -->
+  <div id="toast" class="toast hidden">Mensaje sellado ✨</div>
+
+  <script src="script.js"></script>
+</body>
+</html>
