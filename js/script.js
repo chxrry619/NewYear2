@@ -1,27 +1,22 @@
 // Fecha objetivo: 1 de enero de 2027 a las 00:00:00 (hora local)
 const TARGET_DATE = new Date('2027-01-01T00:00:00').getTime();
-const STORAGE_KEY = 'uvas_2027_messages';
+const BASE_URL = 'https://newyear2-six.vercel.app/';
+
+// Leer el usuario desde la URL (?para=nombre). Si no hay parámetro, usa "chrry" por defecto
+const urlParams = new URLSearchParams(window.location.search);
+const muralOwnerRaw = urlParams.get('para') || 'chrry';
+const muralOwner = muralOwnerRaw.trim().toLowerCase();
+const displayOwner = muralOwner.charAt(0).toUpperCase() + muralOwner.slice(1);
+
+// Clave única por persona en localStorage
+const STORAGE_KEY = `uvas_2027_messages_${muralOwner}`;
+const SHARE_URL = `${BASE_URL}?para=${encodeURIComponent(muralOwner)}`;
 
 let isSimulatedOpen = false;
 let currentFilter = 'all';
 
-// Cargar mensajes de localStorage (o ejemplos iniciales si está vacío)
-let messages = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
-  {
-    id: 1,
-    author: 'Val',
-    type: 'uva',
-    text: 'Que este 2027 nos traiga puro éxito en los proyectos y menos estrés con el código.',
-    date: '2026-12-30'
-  },
-  {
-    id: 2,
-    author: 'Empresario Bicholudo',
-    type: 'ema',
-    text: '¡Feliz Año Nuevo! Que nunca falten las buenas ventas, el arte bonito y las risas.',
-    date: '2026-12-30'
-  }
-];
+// Cargar mensajes desde localStorage (empieza vacío si no hay ninguno)
+let messages = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
 // Referencias del DOM
 const countdownEl = document.getElementById('countdown');
@@ -37,6 +32,35 @@ const openModalBtn = document.getElementById('open-modal-btn');
 const closeModalBtn = document.getElementById('close-modal-btn');
 const wishForm = document.getElementById('wish-form');
 const toastEl = document.getElementById('toast');
+
+// Referencias nuevas (links y confirmación)
+const shareLinkBtn = document.getElementById('share-link-btn');
+const sentModalOverlay = document.getElementById('sent-modal-overlay');
+const closeSentBtn = document.getElementById('close-sent-btn');
+const sentOwnerNameEl = document.getElementById('sent-owner-name');
+const linkDisplayEl = document.getElementById('current-link-display');
+
+// Función segura para escapar HTML
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Actualizar título dinámico y enlace visible
+const mainTitleEl = document.querySelector('.main-title');
+if (mainTitleEl) {
+  mainTitleEl.innerHTML = `<em>El mural de<br>${escapeHtml(displayOwner)}</em>`;
+}
+document.title = `El mural de ${displayOwner} · Uvas 2027`;
+
+if (linkDisplayEl) {
+  linkDisplayEl.textContent = SHARE_URL;
+}
+
+if (sentOwnerNameEl) {
+  sentOwnerNameEl.textContent = displayOwner;
+}
 
 function saveMessages() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
@@ -194,16 +218,6 @@ function renderMessages() {
   });
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, m => ({
-    '&': '&',
-    '<': '<',
-    '>': '>',
-    '"': '"',
-    "'": '''
-  })[m]);
-}
-
 function showToast(text) {
   toastEl.textContent = text;
   toastEl.classList.remove('hidden');
@@ -216,13 +230,49 @@ function renderAll() {
   renderMessages();
 }
 
-// Eventos
+// Eventos del modal de escribir deseo
 openModalBtn.addEventListener('click', () => modalOverlay.classList.remove('hidden'));
 closeModalBtn.addEventListener('click', () => modalOverlay.classList.add('hidden'));
 modalOverlay.addEventListener('click', e => {
   if (e.target === modalOverlay) modalOverlay.classList.add('hidden');
 });
 
+// Botón "Compartir mi link"
+if (shareLinkBtn) {
+  shareLinkBtn.addEventListener('click', async () => {
+    const shareData = {
+      title: `El mural de ${displayOwner}`,
+      text: `Déjame un deseo de Año Nuevo 2027 en mi mural. Se abre el 1 de enero a las 12:00 am ✨`,
+      url: SHARE_URL
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        // Si el usuario cancela, no mostramos error
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(SHARE_URL);
+      showToast('¡Link copiado al portapapeles! 🔗');
+    } catch (err) {
+      prompt('Copia tu link para compartir:', SHARE_URL);
+    }
+  });
+}
+
+// Cerrar ventana de "Mensaje enviado"
+if (closeSentBtn && sentModalOverlay) {
+  closeSentBtn.addEventListener('click', () => sentModalOverlay.classList.add('hidden'));
+  sentModalOverlay.addEventListener('click', e => {
+    if (e.target === sentModalOverlay) sentModalOverlay.classList.add('hidden');
+  });
+}
+
+// Simular 1 de enero
 toggleSimBtn.addEventListener('click', () => {
   isSimulatedOpen = !isSimulatedOpen;
   toggleSimBtn.classList.toggle('active', isSimulatedOpen);
@@ -230,6 +280,7 @@ toggleSimBtn.addEventListener('click', () => {
   renderAll();
 });
 
+// Filtros
 document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -239,6 +290,7 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
   });
 });
 
+// Enviar mensaje y mostrar ventana de confirmación
 wishForm.addEventListener('submit', e => {
   e.preventDefault();
   const author = document.getElementById('sender-name').value.trim();
@@ -258,7 +310,13 @@ wishForm.addEventListener('submit', e => {
   saveMessages();
   wishForm.reset();
   modalOverlay.classList.add('hidden');
-  showToast('Tu deseo quedó sellado para el 2027 ✨');
+
+  if (sentModalOverlay) {
+    sentModalOverlay.classList.remove('hidden');
+  } else {
+    showToast('Tu deseo quedó sellado para el 2027 ✨');
+  }
+
   renderAll();
 });
 

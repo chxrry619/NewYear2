@@ -127,3 +127,240 @@ function renderCenterpiece() {
     circle.setAttribute('cx', cx);
     circle.setAttribute('cy', cy);
     circle.setAttribute('r', '9.5');
+    circle.classList.add('grape-node');
+
+    if (index < uvaMessages.length) {
+      circle.setAttribute('fill', isUnlocked() ? '#c9a962' : '#5b4b6e');
+      circle.setAttribute('stroke', '#faf9f6');
+      circle.setAttribute('stroke-width', '1.5');
+      circle.classList.add('filled');
+    } else {
+      circle.setAttribute('fill', '#e0ddd4');
+      circle.setAttribute('stroke', '#c9c4b8');
+      circle.setAttribute('stroke-width', '1');
+    }
+    grapesGroup.appendChild(circle);
+  });
+
+  // Hasta 4 tablillas Ema colgando a los lados del arco
+  const emaPositions = [
+    [102, 118],
+    [118, 126],
+    [214, 118],
+    [198, 126]
+  ];
+
+  emaPositions.forEach(([x, y], idx) => {
+    if (idx >= emaMessages.length) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    // Hilo
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x);
+    line.setAttribute('y1', 96);
+    line.setAttribute('x2', x);
+    line.setAttribute('y2', y);
+    line.setAttribute('stroke', '#a8514a');
+    line.setAttribute('stroke-width', '1.2');
+
+    // Tablilla pentagonal
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', `${x},${y} ${x + 10},${y + 6} ${x + 10},${y + 20} ${x - 10},${y + 20} ${x - 10},${y + 6}`);
+    poly.setAttribute('fill', isUnlocked() ? '#f7e5b7' : '#d8c3a5');
+    poly.setAttribute('stroke', '#8c7355');
+    poly.setAttribute('stroke-width', '1');
+
+    g.appendChild(line);
+    g.appendChild(poly);
+    emaGroup.appendChild(g);
+  });
+}
+
+// Renderizar tarjetas de mensajes
+function renderMessages() {
+  msgCountEl.textContent = messages.length;
+  messagesGrid.innerHTML = '';
+
+  const unlocked = isUnlocked();
+  filterBar.classList.toggle('hidden', !unlocked);
+
+  const filtered = currentFilter === 'all'
+    ? messages
+    : messages.filter(m => m.type === currentFilter);
+
+  if (filtered.length === 0) {
+    messagesGrid.innerHTML = `<div class="empty-state">Aún no hay mensajes en esta categoría. ¡Sé el primero en dejar uno!</div>`;
+    return;
+  }
+
+  filtered.forEach(msg => {
+    const card = document.createElement('article');
+    card.className = unlocked ? 'message-card' : 'message-card locked';
+
+    if (unlocked) {
+      const icon = msg.type === 'ema' ? '⛩️ Tablilla Ema' : '🍇 Uva de deseo';
+      card.innerHTML = `
+        <div>
+          <div class="card-tag">${icon}</div>
+          <p class="card-body">${escapeHtml(msg.text)}</p>
+        </div>
+        <div class="card-author">— ${escapeHtml(msg.author)}</div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div style="font-size:1.5rem; margin-bottom:6px;">${msg.type === 'ema' ? '⛩️' : '🍇'}</div>
+        <div style="font-family:var(--font-serif); font-style:italic;">Sellado de <strong>${escapeHtml(msg.author)}</strong></div>
+        <small style="font-size:0.75rem; margin-top:4px;">Se abre el 1 de enero</small>
+      `;
+    }
+
+    messagesGrid.appendChild(card);
+  });
+}
+
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.remove('hidden');
+  setTimeout(() => toastEl.classList.add('hidden'), 2600);
+}
+
+function renderAll() {
+  updateCountdown();
+  renderCenterpiece();
+  renderMessages();
+}
+
+// Eventos del modal de escribir deseo
+openModalBtn.addEventListener('click', () => modalOverlay.classList.remove('hidden'));
+closeModalBtn.addEventListener('click', () => modalOverlay.classList.add('hidden'));
+modalOverlay.addEventListener('click', e => {
+  if (e.target === modalOverlay) modalOverlay.classList.add('hidden');
+});
+
+// Botón "Compartir mi link"
+if (shareLinkBtn) {
+  shareLinkBtn.addEventListener('click', async () => {
+    const shareData = {
+      title: `El mural de ${displayOwner}`,
+      text: `Déjame un deseo de Año Nuevo 2027 en mi mural. Se abre el 1 de enero a las 12:00 am ✨`,
+      url: SHARE_URL
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        // Si el usuario cancela, no mostramos error
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(SHARE_URL);
+      showToast('¡Link copiado al portapapeles! 🔗');
+    } catch (err) {
+      prompt('Copia tu link para compartir:', SHARE_URL);
+    }
+  });
+}
+
+// Cerrar ventana de "Mensaje enviado"
+if (closeSentBtn && sentModalOverlay) {
+  closeSentBtn.addEventListener('click', () => sentModalOverlay.classList.add('hidden'));
+  sentModalOverlay.addEventListener('click', e => {
+    if (e.target === sentModalOverlay) sentModalOverlay.classList.add('hidden');
+  });
+}
+
+// Simular 1 de enero
+toggleSimBtn.addEventListener('click', () => {
+  isSimulatedOpen = !isSimulatedOpen;
+  toggleSimBtn.classList.toggle('active', isSimulatedOpen);
+  toggleSimBtn.textContent = isSimulatedOpen ? 'Volver al modo sellado' : 'Simular 1 de enero';
+  renderAll();
+});
+
+// Filtros
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderMessages();
+  });
+});
+
+// Enviar mensaje y mostrar ventana de confirmación
+wishForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const author = document.getElementById('sender-name').value.trim();
+  const text = document.getElementById('wish-text').value.trim();
+  const type = document.querySelector('input[name="wish-type"]:checked').value;
+
+  if (!author || !text) return;
+
+  messages.unshift({
+    id: Date.now(),
+    author,
+    type,
+    text,
+    date: new Date().toISOString().split('T')[0]
+  });
+
+  saveMessages();
+  wishForm.reset();
+  modalOverlay.classList.add('hidden');
+
+  if (sentModalOverlay) {
+    sentModalOverlay.classList.remove('hidden');
+  } else {
+    showToast('Tu deseo quedó sellado para el 2027 ✨');
+  }
+
+  renderAll();
+});
+
+// Animación sutil de partículas doradas cayendo
+const canvas = document.getElementById('particles-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initParticles() {
+  particles = Array.from({ length: 40 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2 + 0.8,
+    speed: Math.random() * 0.45 + 0.15,
+    alpha: Math.random() * 0.45 + 0.15
+  }));
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.y += p.speed;
+    if (p.y > canvas.height) {
+      p.y = -5;
+      p.x = Math.random() * canvas.width;
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(201, 169, 98, ${p.alpha})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animateParticles);
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+initParticles();
+animateParticles();
+
+// Iniciar
+renderAll();
+setInterval(updateCountdown, 1000);
