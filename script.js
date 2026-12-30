@@ -2,20 +2,43 @@
 const TARGET_DATE = new Date('2027-01-01T00:00:00').getTime();
 const BASE_URL = 'https://newyear2-six.vercel.app/';
 
-// Leer el usuario desde la URL (?para=nombre). Si no hay parámetro, usa "chrry" por defecto
-const urlParams = new URLSearchParams(window.location.search);
-const muralOwnerRaw = urlParams.get('para') || 'chrry';
-const muralOwner = muralOwnerRaw.trim().toLowerCase();
-const displayOwner = muralOwner.charAt(0).toUpperCase() + muralOwner.slice(1);
+// Clave donde cada navegador guarda su propio token de mural
+const MY_TOKEN_KEY = 'uvas_2027_my_token';
 
-// Clave única por persona en localStorage
-const STORAGE_KEY = `uvas_2027_messages_${muralOwner}`;
-const SHARE_URL = `${BASE_URL}?para=${encodeURIComponent(muralOwner)}`;
+// Generador de token único corto (ej. "k9x2m7p4a1")
+function generateToken() {
+  if (window.crypto && crypto.randomUUID) {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+  }
+  return Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-5);
+}
+
+// Obtener o crear el token propio de este navegador
+let myToken = localStorage.getItem(MY_TOKEN_KEY);
+if (!myToken) {
+  myToken = generateToken();
+  localStorage.setItem(MY_TOKEN_KEY, myToken);
+}
+
+// Leer el token del mural desde la URL (?t=token)
+const urlParams = new URLSearchParams(window.location.search);
+let currentToken = urlParams.get('t');
+
+// Si entró sin ?t=, le asignamos su propio token y actualizamos la barra de direcciones
+if (!currentToken) {
+  currentToken = myToken;
+  const newUrl = `${window.location.pathname}?t=${encodeURIComponent(currentToken)}`;
+  window.history.replaceState({}, '', newUrl);
+}
+
+const isMyMural = currentToken === myToken;
+const STORAGE_KEY = `uvas_2027_messages_${currentToken}`;
+const SHARE_URL = `${BASE_URL}?t=${encodeURIComponent(currentToken)}`;
 
 let isSimulatedOpen = false;
 let currentFilter = 'all';
 
-// Cargar mensajes desde localStorage (empieza vacío si no hay ninguno)
+// Cargar mensajes correspondientes a este token
 let messages = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
 // Referencias del DOM
@@ -47,19 +70,21 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// Actualizar título dinámico y enlace visible
+// Actualizar título y enlace visible según si es tu mural o el de un amigo
 const mainTitleEl = document.querySelector('.main-title');
 if (mainTitleEl) {
-  mainTitleEl.innerHTML = `<em>El mural de<br>${escapeHtml(displayOwner)}</em>`;
+  mainTitleEl.innerHTML = isMyMural
+    ? `<em>Tu mural de<br>Año Nuevo</em>`
+    : `<em>El mural de<br>Año Nuevo</em>`;
 }
-document.title = `El mural de ${displayOwner} · Uvas 2027`;
+document.title = isMyMural ? 'Tu mural · Uvas 2027' : 'El mural · Uvas 2027';
 
 if (linkDisplayEl) {
   linkDisplayEl.textContent = SHARE_URL;
 }
 
 if (sentOwnerNameEl) {
-  sentOwnerNameEl.textContent = displayOwner;
+  sentOwnerNameEl.textContent = isMyMural ? 'tu mural' : 'este mural';
 }
 
 function saveMessages() {
@@ -241,8 +266,8 @@ modalOverlay.addEventListener('click', e => {
 if (shareLinkBtn) {
   shareLinkBtn.addEventListener('click', async () => {
     const shareData = {
-      title: `El mural de ${displayOwner}`,
-      text: `Déjame un deseo de Año Nuevo 2027 en mi mural. Se abre el 1 de enero a las 12:00 am ✨`,
+      title: 'Mi mural de Año Nuevo 2027',
+      text: 'Déjame un deseo de Año Nuevo 2027 en mi mural. Se abre el 1 de enero a las 12:00 am ✨',
       url: SHARE_URL
     };
 
