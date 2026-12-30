@@ -440,3 +440,44 @@ body {
   z-index: 200;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pill-secondary {
+  border-style: solid;
+  border-color: rgba(30, 29, 26, 0.25);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 0.92rem;
+  padding: 12px 20px;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.text-link-btn:hover {
+  color: var(--ink);
+}
+
+.modal-center {
+  text-align: center;
+  padding: 36px 28px;
+}
+
+.sent-icon {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+}

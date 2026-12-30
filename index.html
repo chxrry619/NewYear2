@@ -65,11 +65,19 @@
 
       <!-- Botón principal de acción -->
       <div class="action-area">
-        <span class="action-label">Déjame un mensaje aquí:</span>
-        <button id="open-modal-btn" class="pill-btn" type="button">
-          <span class="pill-text">Escribir deseo</span>
-        </button>
-      </div>
+  <span class="action-label">Déjame un mensaje aquí:</span>
+  <div class="action-buttons">
+    <button id="open-modal-btn" class="pill-btn" type="button">
+      <span class="pill-text">Escribir deseo</span>
+    </button>
+    <button id="share-link-btn" class="pill-btn pill-secondary" type="button">
+      <span>Compartir mi link</span>
+    </button>
+  </div>
+  <button id="create-own-btn" class="text-link-btn" type="button">
+    ¿Quieres tu propio mural? Crea tu link aquí
+  </button>
+</div>
     </section>
 
     <!-- Galería de mensajes (Bloqueada hasta el 1 de enero o simulación) -->
@@ -99,7 +107,7 @@
       <form id="wish-form">
         <div class="form-group">
           <label for="sender-name">Tu nombre o apodo</label>
-          <input type="text" id="sender-name" placeholder="Ej. Val, Tu bazar favorito..." maxlength="40" required />
+          <input type="text" id="sender-name" placeholder="Ej. Jimena puta d mierda" maxlength="40" required />
         </div>
 
         <div class="form-group">
@@ -128,6 +136,32 @@
 
   <!-- Notificación toast -->
   <div id="toast" class="toast hidden">Mensaje sellado ✨</div>
+
+  <!-- Modal de confirmación: Mensaje enviado -->
+<div id="sent-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card modal-center">
+    <div class="sent-icon">✨</div>
+    <h2><em>¡Mensaje enviado!</em></h2>
+    <p class="modal-subtitle">Tu deseo quedó sellado para el <strong>1 de enero de 2027 a las 12:00 am</strong>.</p>
+    <button id="close-sent-btn" class="submit-btn" type="button">Entendido</button>
+  </div>
+</div>
+
+<!-- Modal para crear tu propio link -->
+<div id="create-link-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button id="close-create-btn" class="close-btn" type="button" aria-label="Cerrar">×</button>
+    <h2><em>Crea tu propio mural</em></h2>
+    <p class="modal-subtitle">Escribe tu nombre o apodo para generar tu enlace único y compartirlo.</p>
+    <form id="create-link-form">
+      <div class="form-group">
+        <label for="owner-input">Tu nombre o usuario</label>
+        <input type="text" id="owner-input" placeholder="Ej. Chrry, Val, Alex..." maxlength="25" required />
+      </div>
+      <button type="submit" class="submit-btn">Ir a mi mural y obtener link</button>
+    </form>
+  </div>
+</div>
 
   <script src="script.js"></script>
 </body>
