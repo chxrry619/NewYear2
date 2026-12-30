@@ -24,7 +24,7 @@ if (!myToken) {
 const urlParams = new URLSearchParams(window.location.search);
 let currentToken = urlParams.get('t');
 
-// Si entró sin ?t=, le asignamos su propio token y actualizamos la barra de direcciones
+// Si entró sin ?t=, le asignamos su propio token y actualizamos la URL
 if (!currentToken) {
   currentToken = myToken;
   const newUrl = `${window.location.pathname}?t=${encodeURIComponent(currentToken)}`;
@@ -56,8 +56,10 @@ const closeModalBtn = document.getElementById('close-modal-btn');
 const wishForm = document.getElementById('wish-form');
 const toastEl = document.getElementById('toast');
 
-// Referencias nuevas (links y confirmación)
+// Referencias de botones y confirmaciones
+const actionLabelEl = document.getElementById('action-label');
 const shareLinkBtn = document.getElementById('share-link-btn');
+const createOwnBtn = document.getElementById('create-own-btn');
 const sentModalOverlay = document.getElementById('sent-modal-overlay');
 const closeSentBtn = document.getElementById('close-sent-btn');
 const sentOwnerNameEl = document.getElementById('sent-owner-name');
@@ -70,7 +72,7 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// Actualizar título y enlace visible según si es tu mural o el de un amigo
+// Actualizar interfaz según si estás en TU mural o en el de un amigo
 const mainTitleEl = document.querySelector('.main-title');
 if (mainTitleEl) {
   mainTitleEl.innerHTML = isMyMural
@@ -82,9 +84,25 @@ document.title = isMyMural ? 'Tu mural · Uvas 2027' : 'El mural · Uvas 2027';
 if (linkDisplayEl) {
   linkDisplayEl.textContent = SHARE_URL;
 }
-
 if (sentOwnerNameEl) {
-  sentOwnerNameEl.textContent = isMyMural ? 'tu mural' : 'este mural';
+  sentOwnerNameEl.textContent = 'este mural';
+}
+
+// REGLA PRINCIPAL: En tu propio mural NO puedes escribirte automensajes
+if (isMyMural) {
+  if (openModalBtn) openModalBtn.classList.add('hidden');
+  if (createOwnBtn) createOwnBtn.classList.add('hidden');
+  if (shareLinkBtn) shareLinkBtn.classList.remove('hidden');
+  if (actionLabelEl) {
+    actionLabelEl.textContent = 'Comparte tu link para recibir mensajes de Año Nuevo:';
+  }
+} else {
+  if (openModalBtn) openModalBtn.classList.remove('hidden');
+  if (createOwnBtn) createOwnBtn.classList.remove('hidden');
+  if (shareLinkBtn) shareLinkBtn.classList.add('hidden');
+  if (actionLabelEl) {
+    actionLabelEl.textContent = 'Déjale un deseo de Año Nuevo aquí:';
+  }
 }
 
 function saveMessages() {
@@ -146,7 +164,6 @@ function renderCenterpiece() {
   const uvaMessages = messages.filter(m => m.type === 'uva');
   const emaMessages = messages.filter(m => m.type === 'ema');
 
-  // 12 uvas
   grapeCoords.forEach(([cx, cy], index) => {
     const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     circle.setAttribute('cx', cx);
@@ -167,7 +184,6 @@ function renderCenterpiece() {
     grapesGroup.appendChild(circle);
   });
 
-  // Hasta 4 tablillas Ema colgando a los lados del arco
   const emaPositions = [
     [102, 118],
     [118, 126],
@@ -179,7 +195,6 @@ function renderCenterpiece() {
     if (idx >= emaMessages.length) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
-    // Hilo
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', x);
     line.setAttribute('y1', 96);
@@ -188,7 +203,6 @@ function renderCenterpiece() {
     line.setAttribute('stroke', '#a8514a');
     line.setAttribute('stroke-width', '1.2');
 
-    // Tablilla pentagonal
     const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
     poly.setAttribute('points', `${x},${y} ${x + 10},${y + 6} ${x + 10},${y + 20} ${x - 10},${y + 20} ${x - 10},${y + 6}`);
     poly.setAttribute('fill', isUnlocked() ? '#f7e5b7' : '#d8c3a5');
@@ -214,7 +228,9 @@ function renderMessages() {
     : messages.filter(m => m.type === currentFilter);
 
   if (filtered.length === 0) {
-    messagesGrid.innerHTML = `<div class="empty-state">Aún no hay mensajes en esta categoría. ¡Sé el primero en dejar uno!</div>`;
+    messagesGrid.innerHTML = isMyMural
+      ? `<div class="empty-state">Aún no tienes mensajes. ¡Comparte tu link para que tus amigos te dejen sus deseos!</div>`
+      : `<div class="empty-state">Aún no hay mensajes aquí. ¡Sé el primero en dejar un deseo!</div>`;
     return;
   }
 
@@ -255,12 +271,32 @@ function renderAll() {
   renderMessages();
 }
 
-// Eventos del modal de escribir deseo
-openModalBtn.addEventListener('click', () => modalOverlay.classList.remove('hidden'));
-closeModalBtn.addEventListener('click', () => modalOverlay.classList.add('hidden'));
-modalOverlay.addEventListener('click', e => {
-  if (e.target === modalOverlay) modalOverlay.classList.add('hidden');
-});
+// Eventos del modal de escribir deseo (bloqueado si es tu propio mural)
+if (openModalBtn) {
+  openModalBtn.addEventListener('click', () => {
+    if (isMyMural) {
+      showToast('No puedes escribirte mensajes en tu propio mural');
+      return;
+    }
+    modalOverlay.classList.remove('hidden');
+  });
+}
+
+if (closeModalBtn) {
+  closeModalBtn.addEventListener('click', () => modalOverlay.classList.add('hidden'));
+}
+if (modalOverlay) {
+  modalOverlay.addEventListener('click', e => {
+    if (e.target === modalOverlay) modalOverlay.classList.add('hidden');
+  });
+}
+
+// Botón "¿Quieres tu propio mural? Crea tu link aquí"
+if (createOwnBtn) {
+  createOwnBtn.addEventListener('click', () => {
+    window.location.href = `${window.location.pathname}?t=${encodeURIComponent(myToken)}`;
+  });
+}
 
 // Botón "Compartir mi link"
 if (shareLinkBtn) {
@@ -315,9 +351,16 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
   });
 });
 
-// Enviar mensaje y mostrar ventana de confirmación
+// Enviar mensaje (con doble validación para impedir automensajes)
 wishForm.addEventListener('submit', e => {
   e.preventDefault();
+
+  if (isMyMural) {
+    modalOverlay.classList.add('hidden');
+    showToast('No puedes enviarte deseos a ti mismo');
+    return;
+  }
+
   const author = document.getElementById('sender-name').value.trim();
   const text = document.getElementById('wish-text').value.trim();
   const type = document.querySelector('input[name="wish-type"]:checked').value;
